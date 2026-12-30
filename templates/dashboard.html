@@ -1,0 +1,19 @@
+{% extends "home.html" %}
+{% block content %}
+<h1>Dashboard</h1>
+<div class="row g-3 mb-3">{% for name, value in stats.items() %}
+ <div class="col-6 col-lg"><div class="panel"><h2 class="count" data-n="{{ value }}">{{ value }}</h2>{{ name }}</div></div>{% endfor %}</div>
+<div class="row g-3">{% for ch in charts %}
+ <div class="col-lg-6"><div class="panel"><h3 class="h5">{{ ch.title }}</h3><div style="height:260px"><canvas id="c{{ loop.index0 }}"></canvas></div></div></div>{% endfor %}</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+{{ charts|tojson }}.forEach((d,i)=>new Chart(document.getElementById('c'+i),{type:d.type,
+ data:{labels:d.labels,datasets:[{label:d.title,data:d.data,borderColor:'#12403a',
+  backgroundColor:['#c8401e','#f2a900','#12403a','#4f8a3c','#8a4b2a']}]},
+ options:{maintainAspectRatio:false,plugins:{legend:{display:d.type==='doughnut'}}}}));
+document.querySelectorAll('.count').forEach(e=>{const n=+e.dataset.n,t0=performance.now();
+ (function step(t){const k=Math.max(0,Math.min((t-t0)/900,1));e.textContent=Math.round(n*k).toLocaleString('en-IN');if(k<1)requestAnimationFrame(step)})(t0)});
+</script>
+{% endblock %}s

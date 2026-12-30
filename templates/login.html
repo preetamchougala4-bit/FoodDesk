@@ -1,0 +1,12 @@
+{% extends "home.html" %}
+{% block content %}
+<div class="row align-items-center">
+ <div class="col-md-6"><canvas id="scene" aria-hidden="true"></canvas></div>
+ <div class="col-md-5"><form method="post" class="panel">
+  <h2>Log in</h2><input type="hidden" name="csrf" value="{{ session.csrf }}">
+  <label class="form-label" for="u">Username</label><input id="u" name="username" class="form-control mb-3" required>
+  <label class="form-label" for="p">Password</label><input id="p" name="password" type="password" class="form-control mb-3" required>
+  <button class="btn btn-primary w-100">Log in</button>
+ </form></div>
+</div>
+{% endblock %}

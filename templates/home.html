@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FoodDesk</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{font-family:'DM Sans',sans-serif;background:#f4f6f1;color:#17302b}
+h1,h2,h3,.navbar-brand{font-family:'Bricolage Grotesque',sans-serif}
+.navbar{background:#12403a}.navbar-brand{color:#f2a900!important}
+.btn-primary{--bs-btn-bg:#c8401e;--bs-btn-border-color:#c8401e;--bs-btn-hover-bg:#a33216;--bs-btn-hover-border-color:#a33216;--bs-btn-active-bg:#a33216}
+.panel{background:#fff;border-radius:14px;border-top:4px solid #f2a900;padding:1.25rem}
+main{animation:rise .5s ease-out}@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+tbody tr{transition:background .2s}
+#scene{width:100%;height:360px}
+@media(prefers-reduced-motion:reduce){main{animation:none}}
+</style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark"><div class="container">
+ <a class="navbar-brand fs-3" href="{{ url_for('index') }}">FoodDesk</a>
+ <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#nav" aria-label="Menu"><span class="navbar-toggler-icon"></span></button>
+ <div class="collapse navbar-collapse" id="nav"><ul class="navbar-nav me-auto">
+ {% if session.user %}
+  {% for url, label in [(url_for('home'),'Home'),(url_for('dashboard'),'Dashboard'),(url_for('view',kind='food'),'Food'),(url_for('view',kind='category'),'Categories'),(url_for('view',kind='customer'),'Customers'),(url_for('view',kind='order'),'Orders')] %}
+  <li class="nav-item"><a class="nav-link {{ 'active' if request.path==url }}" href="{{ url }}">{{ label }}</a></li>
+  {% endfor %}
+ {% endif %}</ul>
+ {% if session.user %}
+  <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ session.csrf }}">
+   <span class="text-white me-2">{{ session.user }} ({{ session.role }})</span><button class="btn btn-sm btn-warning">Log out</button></form>
+ {% else %}<a class="btn btn-warning" href="{{ url_for('login') }}">Log in</a>{% endif %}
+ </div></div></nav>
+<main class="container py-4">
+{% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="alert alert-{{ cat }}">{{ msg }}</div>{% endfor %}
+{% block content %}
+{% if form %}
+ <form method="post" class="panel mx-auto" style="max-width:560px">
+  <h2>{{ 'Edit' if item_id else 'Add' }} {{ kind }}</h2>
+  <input type="hidden" name="csrf" value="{{ session.csrf }}">
+  {% block fields %}{% endblock %}
+  <button class="btn btn-primary">Save {{ kind }}</button>
+  <a class="btn btn-link" href="{{ url_for('view',kind=kind) }}">Cancel</a>
+ </form>
+{% elif kind %}
+ <div class="d-flex justify-content-between mb-3"><h1>{% block title %}{% endblock %}</h1>
+ {% if can_edit(kind) %}<a class="btn btn-primary align-self-center" href="{{ url_for('form',kind=kind) }}">Add {{ kind }}</a>{% endif %}</div>
+ <div class="panel">
+  <form class="row g-2 mb-3">
+   <div class="col-md-6"><input class="form-control" name="q" value="{{ q }}" placeholder="Search" aria-label="Search"></div>
+   <div class="col-md-4"><select class="form-select" name="f" aria-label="Filter"><option value="">All</option>
+    {% for o in options %}<option value="{{ o[0] }}" {{ 'selected' if f==o[0]|string }}>{{ o[1] }}</option>{% endfor %}</select></div>
+   <div class="col-md-2"><button class="btn btn-primary w-100">Apply</button></div>
+  </form>
+  <div class="table-responsive"><table class="table table-hover align-middle">
+   <thead><tr>{% block head %}{% endblock %}<th>Actions</th></tr></thead><tbody>
+   {% for r in rows %}<tr>{% block row scoped %}{% endblock %}<td class="text-nowrap">
+    {% if can_edit(kind) %}
+     <a class="btn btn-sm btn-outline-success" href="{{ url_for('form',kind=kind,item_id=r.id) }}">Edit</a>
+     <form class="d-inline" method="post" action="{{ url_for('delete',kind=kind,item_id=r.id) }}" onsubmit="return confirm('Delete this record?')">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="btn btn-sm btn-outline-danger">Delete</button></form>
+    {% else %}View only{% endif %}</td></tr>
+   {% else %}<tr><td colspan="8">No records found. Try another search or filter.</td></tr>{% endfor %}
+   </tbody></table></div>
+  <ul class="pagination mb-0">{% for p in range(1,pages+1) %}
+   <li class="page-item {{ 'active' if p==page }}"><a class="page-link" href="{{ url_for('view',kind=kind,q=q,f=f,page=p) }}">{{ p }}</a></li>{% endfor %}</ul>
+  <small>{{ total }} records</small>
+ </div>
+{% else %}
+ <h1>Welcome, {{ session.user }}</h1>
+ <p>{{ 'You can manage all records.' if session.role=='admin' else 'You can manage customers and orders, and view food and categories.' }}</p>
+ <a class="btn btn-primary" href="{{ url_for('view',kind='order') }}">View orders</a>
+{% endif %}
+{% endblock %}
+</main>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const c=document.getElementById('scene');
+if(c && window.THREE){
+ const R=new THREE.WebGLRenderer({canvas:c,antialias:true,alpha:true}),S=new THREE.Scene(),
+ cam=new THREE.PerspectiveCamera(40,1,.1,100),thali=new THREE.Group();
+ cam.position.set(0,6,8);cam.lookAt(0,0,0);
+ S.add(new THREE.AmbientLight(0xffffff,.65),new THREE.DirectionalLight(0xffffff,.7),thali);
+ const add=(geo,color,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,metalness:.3,roughness:.45}));m.position.set(x,y,z);thali.add(m)};
+ add(new THREE.CylinderGeometry(3,2.8,.2,64),0xc9ced1);
+ [0xc8401e,0xf2a900,0x4f8a3c,0x8a4b2a,0xfff3d6].forEach((col,i)=>{const a=i*Math.PI*2/5,x=Math.cos(a)*2,z=Math.sin(a)*2;
+  add(new THREE.CylinderGeometry(.65,.45,.45,32),0xb08d57,x,.3,z);add(new THREE.CylinderGeometry(.55,.55,.05,32),col,x,.54,z)});
+ add(new THREE.SphereGeometry(.8,32,16,0,Math.PI*2,0,Math.PI/2),0xffffff,0,.1,0);
+ const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ (function draw(){const w=c.clientWidth,h=c.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+  if(!still)thali.rotation.y+=.006;R.render(S,cam);requestAnimationFrame(draw)})();
+}
+</script>
+{% block scripts %}{% endblock %}
+</body></html>

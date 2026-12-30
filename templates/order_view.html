@@ -1,0 +1,5 @@
+{% extends "home.html" %}
+{% block title %}Orders{% endblock %}
+{% block head %}<th>ID</th><th>Customer</th><th>Food</th><th>Qty</th><th>Total</th><th>Status</th><th>Date</th>{% endblock %}
+{% block row %}<td>{{ r.id }}</td><td>{{ r.customer }}</td><td>{{ r.food }}</td><td>{{ r.quantity }}</td>
+<td>₹{{ '%.2f'|format(r.quantity*r.unit_price) }}</td><td><span class="badge text-bg-secondary">{{ r.status }}</span></td><td>{{ r.created }}</td>{% endblock %}

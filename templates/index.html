@@ -1,0 +1,9 @@
+{% extends "home.html" %}
+{% block content %}
+<div class="row align-items-center">
+ <div class="col-lg-6"><h1 class="display-4 fw-bold">Every order, from menu to doorstep</h1>
+  <p class="lead">Manage dishes, customers and orders in one place.</p>
+  <a class="btn btn-primary btn-lg" href="{{ url_for('home') if session.user else url_for('login') }}">Open FoodDesk</a></div>
+ <div class="col-lg-6"><canvas id="scene" aria-label="Rotating 3D thali"></canvas></div>
+</div>
+{% endblock %}

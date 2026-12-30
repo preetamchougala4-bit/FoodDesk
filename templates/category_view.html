@@ -1,0 +1,4 @@
+{% extends "home.html" %}
+{% block title %}Categories{% endblock %}
+{% block head %}<th>ID</th><th>Name</th><th>Type</th>{% endblock %}
+{% block row %}<td>{{ r.id }}</td><td>{{ r.name }}</td><td>{{ r.type }}</td>{% endblock %}
